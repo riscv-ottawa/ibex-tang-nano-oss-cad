@@ -62,32 +62,6 @@ RUN python3 -m venv /opt/litex-venv \
     && python3 litex_setup.py --init --install --config=full \
     && rm -rf /root/.cache/pip
 
-# Test the upstream yosys-slang / Ibex integration from litex PR #2510
-# (enjoy-digital/litex, branch fix-yosys-slang-ibex, resolves issue #2492). It
-# supersedes our local litex-ibex-apicula.patch: the wrapper routes SystemVerilog
-# through read_slang gated on platform.yosys_use_slang / yosys_slang_opts, and the
-# Ibex core selects its register file via platform.ibex_regfile ("ff"/"fpga").
-# litex is pip-installed editable, so checking out the branch is enough. The
-# litex-boards regfile opt-in below still applies (same ibex_regfile attribute).
-RUN cd /opt/litex/litex \
-    && git fetch origin fix-yosys-slang-ibex \
-    && git checkout fix-yosys-slang-ibex
-
-# Pass the design's clock target to nextpnr on the open Apicula/Gowin flow. The
-# apicula toolchain never emitted --freq, so nextpnr-himbaechel placed against
-# its 12 MHz default with --timing-allow-fail on and silently shipped bitstreams
-# that fail timing at the real sys_clk_freq (LiteX #1866, #1719). The patch adds
-# build_timing_constraints, mirroring the Xilinx/CologneChip nextpnr flows.
-COPY litex-apicula-nextpnr-freq.patch /tmp/litex-apicula-nextpnr-freq.patch
-RUN cd /opt/litex/litex && git apply --verbose /tmp/litex-apicula-nextpnr-freq.patch \
-    && rm /tmp/litex-apicula-nextpnr-freq.patch
-
-# Opt the Tang Nano 9K target into the distributed-RAM register file so the SoC
-# fits the GW1NR-9; the default flip-flop file overflows its LUTs (106%).
-COPY litex-boards-tang-nano-regfile.patch /tmp/litex-boards-tang-nano-regfile.patch
-RUN cd /opt/litex/litex-boards && git apply --verbose /tmp/litex-boards-tang-nano-regfile.patch \
-    && rm /tmp/litex-boards-tang-nano-regfile.patch
-
 # Replace the lowRISC Ibex clock-gating cell with a pass-through. The latch-based
 # gate does not route onto Gowin's global clock network through
 # nextpnr-himbaechel, which can leave the core unclocked; pass-through keeps it

@@ -106,7 +106,7 @@ PRIME = -$(EXEC) 'cd /work && python3 scripts/prime_uart.py $(TTY) $(BAUD)' 2>/d
 # leaves it orphaned in the container, still holding the port. A later console
 # then hits "multiple access on port" and exits silently. Reap any stale one
 # first. The [l] bracket keeps pkill from matching its own command line.
-serial: ## Open the serial console
+console: ## Open the serial console
 	-$(EXEC) 'pkill -f "[l]itex_term"' 2>/dev/null; true
 	$(PRIME)
 	$(EXEC_IT) 'litex_term $(TTY) --speed $(BAUD)'
